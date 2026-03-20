@@ -1,36 +1,83 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Webtoon Viewer
 
-## Getting Started
+Next.js app for reading webtoon-style vertical panels, organizing stories/arcs/chapters, collaborative script editing (TipTap + Yjs + Hocuspocus), comments (local storage), presence (Socket.IO), and whiteboards (tldraw sync). Data is stored in **SQLite** via Drizzle; optional **Typesense** is used for search indexing (sync script only—no in-app search UI yet).
 
-First, run the development server:
+## Requirements
+
+- **Node.js** 20+
+- **pnpm** 9+ (`corepack enable && corepack prepare pnpm@9.15.0 --activate`)
+- **Docker** (optional, for Typesense via `scripts/startup.sh`)
+
+## Install
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Copy [`.env.example`](.env.example) to `.env.local` and fill in values (UploadThing keys are required for image uploads).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Environment variables
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+See [`.env.example`](.env.example) for all variables. Highlights:
 
-## Learn More
+| Variable | Purpose |
+|----------|---------|
+| `DATABASE_URL` | SQLite URL, e.g. `file:./data/local.db` |
+| `NEXT_PUBLIC_SOCKET_URL` | Socket.IO server URL (presence) |
+| `NEXT_PUBLIC_COLLAB_WS_URL` | Hocuspocus WebSocket URL (script collaboration) |
+| `NEXT_PUBLIC_TLDRAW_WS_URL` | tldraw sync WebSocket URL |
+| `UPLOADTHING_*` | [UploadThing](https://uploadthing.com) app credentials |
+| `TYPESENSE_*` | Typesense host/port/key (for `pnpm typesense:sync`) |
+| `ALLOWED_ORIGINS` | Comma-separated origins for Socket.IO and tldraw sync. Use `*` for any origin (dev only). Defaults to `http://localhost:3000` and `http://127.0.0.1:3000` if unset. |
 
-To learn more about Next.js, take a look at the following resources:
+## Development
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+**Next.js only** (API + UI; no realtime features):
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+pnpm dev
+```
 
-## Deploy on Vercel
+Open [http://localhost:3000](http://localhost:3000).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+**Full stack** (Next + Socket.IO + Hocuspocus + tldraw sync + Typesense):
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+pnpm startup
+```
+
+This starts Typesense with Docker, runs `pnpm typesense:sync`, then `pnpm dev:all` (concurrent Next, socket, collab, tldraw).
+
+### Ports (defaults)
+
+| Service | Port | Env override |
+|---------|------|----------------|
+| Next.js | 3000 | — |
+| Socket.IO | 3001 | `SOCKET_PORT` |
+| Hocuspocus | 1234 | `COLLAB_PORT` |
+| tldraw sync | 5858 | `TLDRAW_PORT` |
+| Typesense | 8108 | `TYPESENSE_PORT` |
+
+## Scripts
+
+| Command | Description |
+|---------|-------------|
+| `pnpm dev` | Next.js dev server |
+| `pnpm build` / `pnpm start` | Production build and serve |
+| `pnpm lint` | ESLint |
+| `pnpm db:generate` / `pnpm db:push` | Drizzle migrations / push schema |
+| `pnpm socket` | Socket.IO presence server only |
+| `pnpm collab` | Hocuspocus server only |
+| `pnpm tldraw-server` | tldraw sync server only |
+| `pnpm typesense:sync` | Index SQLite data into Typesense |
+| `pnpm startup` | Docker Typesense + sync + `dev:all` |
+
+## Deployment notes
+
+- The app expects **UploadThing**-hosted image URLs; `next.config.ts` allows `utfs.io` for `next/image`.
+- **Auxiliary servers** (socket, collab, tldraw) must run alongside Next in production (separate processes or containers). Set public URLs via `NEXT_PUBLIC_*` and restrict access with **`ALLOWED_ORIGINS`** on those servers.
+- **Phase 2 (security):** tRPC mutations and UploadThing uploads are currently unauthenticated. Socket.IO and tldraw sync already read **`ALLOWED_ORIGINS`** (see [`src/lib/cors-origins.ts`](src/lib/cors-origins.ts)). Still add a session (e.g. Better Auth, Clerk, Auth.js), wire `createTRPCContext`, split public vs protected procedures, replace the UploadThing middleware stub in [`src/app/api/uploadthing/core.ts`](src/app/api/uploadthing/core.ts), and lock down Hocuspocus (tokens / private network) before exposing to the internet.
+
+## License
+
+Private project (see repository).

@@ -1,117 +1,104 @@
-"use client";
-
-import Image from "next/image";
-import { useEffect, useState, useRef } from "react";
-
-const PANELS = Array.from({ length: 9 }, (_, i) => ({
-  src: `/panels/pg${i + 1}.jpg`,
-  alt: `Panel ${i + 1}`,
-}));
+import Link from "next/link";
+import { Navbar } from "@/components/Navbar";
 
 export default function Home() {
-  const [scrollProgress, setScrollProgress] = useState(0);
-  const [showTopBtn, setShowTopBtn] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      const scrollTop = window.scrollY;
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      const progress = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
-      setScrollProgress(progress);
-      setShowTopBtn(scrollTop > window.innerHeight);
-    };
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
   return (
-    <div ref={containerRef} className="min-h-screen bg-black">
-      {/* Progress bar */}
-      <div className="fixed top-0 left-0 z-50 h-1 w-full bg-zinc-900">
-        <div
-          className="h-full bg-green-500 transition-all duration-150 ease-out"
-          style={{ width: `${scrollProgress}%` }}
-        />
-      </div>
+    <div className="min-h-screen min-h-[100dvh] flex flex-col bg-base-100">
+      <Navbar />
 
-      {/* Header */}
-      <header className="sticky top-0 z-40 border-b border-zinc-800/60 bg-black/80 backdrop-blur-md">
-        <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
-          <h1 className="text-lg font-semibold tracking-tight text-white">
-            Webtoon Viewer
-          </h1>
-          <span className="text-xs tabular-nums text-zinc-500">
-            {Math.round(scrollProgress)}%
-          </span>
-        </div>
-      </header>
-
-      {/* Panels */}
-      <main className="mx-auto max-w-2xl">
-        {PANELS.map((panel, index) => (
-          <div
-            key={panel.src}
-            className="relative w-full"
-            style={{
-              animation: `fadeInUp 0.5s ease-out ${index * 0.05}s both`,
-            }}
-          >
-            <Image
-              src={panel.src}
-              alt={panel.alt}
-              width={800}
-              height={1200}
-              quality={90}
-              priority={index < 3}
-              sizes="(max-width: 672px) 100vw, 672px"
-              className="block w-full h-auto"
-              style={{ display: "block" }}
-            />
+      <main className="flex-1">
+        {/* Hero — figure-ground */}
+        <section className="px-4 py-16 sm:py-24 lg:py-32">
+          <div className="mx-auto max-w-3xl text-center">
+            <h1 className="font-display text-4xl font-bold tracking-tight text-base-content sm:text-5xl lg:text-6xl">
+              Webtoon Viewer
+            </h1>
+            <p className="mt-4 text-lg text-base-content/80 sm:text-xl">
+              Scroll through webtoon panels in a seamless reading experience.
+              Share designs and collaborate with comments.
+            </p>
+            <div className="mt-8 flex flex-wrap justify-center gap-4">
+              <Link href="/viewer" className="btn btn-primary btn-lg rounded-full">
+                Open viewer
+              </Link>
+              <Link
+                href="/viewer?mode=collab"
+                className="btn btn-secondary btn-lg rounded-full"
+              >
+                Collaboration mode
+              </Link>
+            </div>
           </div>
-        ))}
+        </section>
+
+        {/* Features — proximity & similarity */}
+        <section className="border-t border-base-300 bg-base-200/50 px-4 py-16 sm:py-20">
+          <div className="mx-auto max-w-5xl">
+            <h2 className="font-display text-2xl font-semibold text-base-content sm:text-3xl text-center">
+              What you get
+            </h2>
+            <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="card card-compact bg-base-100 shadow-sm border border-base-300">
+                <div className="card-body">
+                  <h3 className="card-title text-base-content">Scroll panels</h3>
+                  <p className="text-base-content/80">
+                    Vertical scroll through panels, just like webtoon. Clean and
+                    focused.
+                  </p>
+                </div>
+              </div>
+              <div className="card card-compact bg-base-100 shadow-sm border border-base-300">
+                <div className="card-body">
+                  <h3 className="card-title text-base-content">Comment per panel</h3>
+                  <p className="text-base-content/80">
+                    Add comments to each panel. On desktop, the comments sidebar
+                    follows the panel in view.
+                  </p>
+                </div>
+              </div>
+              <div className="card card-compact bg-base-100 shadow-sm border border-base-300 sm:col-span-2 lg:col-span-1">
+                <div className="card-body">
+                  <h3 className="card-title text-base-content">Viewer & collaboration</h3>
+                  <p className="text-base-content/80">
+                    Switch between read-only viewer and collaboration mode to
+                    add or read comments.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* CTA — continuity */}
+        <section className="px-4 py-16 sm:py-20">
+          <div className="mx-auto max-w-2xl text-center">
+            <h2 className="font-display text-2xl font-semibold text-base-content sm:text-3xl">
+              Ready to view?
+            </h2>
+            <p className="mt-2 text-base-content/80">
+              Open the viewer and start scrolling.
+            </p>
+            <Link
+              href="/viewer"
+              className="btn btn-primary btn-lg mt-6 rounded-full"
+            >
+              Open viewer
+            </Link>
+          </div>
+        </section>
       </main>
 
-      {/* End marker */}
-      <footer className="flex flex-col items-center gap-3 py-16 text-zinc-500">
-        <div className="h-px w-16 bg-zinc-800" />
-        <p className="text-sm font-medium">End of panels</p>
-        <button
-          onClick={scrollToTop}
-          className="mt-2 rounded-full border border-zinc-800 px-5 py-2 text-xs font-medium text-zinc-400 transition-colors hover:border-zinc-600 hover:text-white"
-        >
-          Back to top
-        </button>
+      {/* Footer */}
+      <footer className="border-t border-base-300 bg-base-200/30 px-4 py-8">
+        <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-4 sm:flex-row">
+          <span className="font-display font-semibold text-base-content">
+            Webtoon Viewer
+          </span>
+          <Link href="/viewer" className="link link-hover text-base-content/80">
+            Go to viewer
+          </Link>
+        </div>
       </footer>
-
-      {/* Floating scroll-to-top */}
-      <button
-        onClick={scrollToTop}
-        aria-label="Scroll to top"
-        className={`fixed right-4 bottom-6 z-50 flex h-10 w-10 items-center justify-center rounded-full bg-zinc-900 border border-zinc-800 text-zinc-400 shadow-lg transition-all duration-300 hover:bg-zinc-800 hover:text-white ${
-          showTopBtn
-            ? "translate-y-0 opacity-100"
-            : "translate-y-4 opacity-0 pointer-events-none"
-        }`}
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="m18 15-6-6-6 6" />
-        </svg>
-      </button>
     </div>
   );
 }
